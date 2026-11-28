@@ -10,6 +10,7 @@ Leggere questo file all'inizio di ogni step e aggiornarlo alla fine. Restare ent
 - Immagini: Sharp, exifr; parser multipart Busboy con isolamento per file.
 - Line List: ExcelJS. Storage locale in sviluppo; Supabase Storage in produzione.
 - AI: SDK ufficiale `@google/genai` (Gemini Flash), tag e descrizione in italiano.
+- UI: Angular 22 standalone con signals, HttpClient, interceptor JWT e stile editoriale.
 
 ## Mappa cartelle
 - `backend/src/config`: validazione env con Zod.
@@ -23,11 +24,13 @@ Leggere questo file all'inizio di ogni step e aggiornarlo alla fine. Restare ent
 - `backend/src/modules/storage`: driver locale e Supabase.
 - `backend/src/modules/health`: health check con verifica database.
 - `backend/prisma`: schema e migrazioni; client generato in `src/generated/prisma`.
-- `frontend/src/app`: applicazione Angular; UI in arrivo negli Step 4-5.
+- `frontend/src/app/core`: sessione JWT, interceptor, servizi foto/Line List.
+- `frontend/src/app/features`: login e DAM (upload, filtri, galleria, dettaglio).
+- `frontend/src/app/shared`: immagini protette caricate via blob URL autenticato.
 - `test-assets/` e `uploads/`: materiale locale ignorato da Git.
 
 ## API (prefisso `/api`, JWT salvo `@Public`)
-- `POST /auth/login` pubblico; `GET /auth/me`.
+- `POST /auth/login` pubblico; `GET /auth/demo` pubblico solo fuori produzione; `GET /auth/me`.
 - `POST /photos/upload`: multipart, più file, max 25 MiB ciascuno; risposta con `uploaded`
   ed `errors`; l'analisi AI parte in background dopo la risposta.
 - `GET /photos`: filtri combinabili `status`, `tag`, `search`; `page`, `limit`.
@@ -73,6 +76,7 @@ Produzione: `NODE_ENV=production`; storage locale vietato, usare Supabase.
 - Config solo da env validato; nessun segreto in codice, log, test o commit.
 - Import ESM relativi con `.js`; niente `__dirname`.
 - AI: coda sequenziale con pausa 1,5 s; errori/timeout → `aiStatus=FAILED`, mai upload fallito.
+- Frontend: immagini e CSV via HttpClient JWT; demo password solo da `/auth/demo` non-prod.
 - UI: palette `#3D4435` / `#F4F3EF`, stile editoriale, responsive e accessibile.
 - Git incrementale: ogni step verificato termina con un commit pulito.
 
@@ -82,8 +86,10 @@ Produzione: `NODE_ENV=production`; storage locale vietato, usare Supabase.
   Supabase, filtri/stati/dettaglio, matching Line List bidirezionale, export CSV.
 - **Step 3 completato**: Gemini Flash, tag/descrizione italiano, prompt con catalogo,
   coda sequenziale, retry/backoff, recovery e rigenerazione manuale.
-- Prossimo: **Step 4** - interfaccia Angular per galleria, filtri, dettaglio e AI.
+- **Step 4 completato**: login demo, upload progress, filtri combinabili, galleria con
+  polling AI, dettaglio/modale, metadati, Line List e CSV.
+- Prossimo: **Step 5** - build Angular servita da NestJS, Render e Supabase.
 
 ## Promemoria utente
-- Copiare i file del kit in `test-assets/` entro la fine dello Step 4.
+- Copiare i file del kit in `test-assets/` prima dello Step 5.
 - Configurare Supabase Storage, GitHub e Render prima dello Step 5.

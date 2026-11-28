@@ -55,11 +55,13 @@ export class GeminiService {
   private readonly logger = new Logger(GeminiService.name);
   private readonly client: GoogleGenAI | null;
   private readonly model: string;
+  private readonly timeoutMs: number;
 
   constructor(configService: ConfigService) {
     const apiKey = configService.get<string>('GEMINI_API_KEY')?.trim();
     const timeout = configService.get<number>('GEMINI_TIMEOUT_MS', 45000);
 
+    this.timeoutMs = timeout;
     this.model = configService.get<string>('GEMINI_MODEL', 'gemini-3.5-flash');
 
     this.client = apiKey
@@ -105,6 +107,10 @@ export class GeminiService {
     }
 
     let response: GenerateContentResponse;
+    const controller = new AbortController();
+    // L'SDK può ritentare più a lungo del timeout; l'abort esplicito garantisce
+    // che la coda AI non resti bloccata su una singola richiesta.
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
       response = await this.client.models.generateContent({
@@ -128,10 +134,13 @@ export class GeminiService {
           responseSchema: RESPONSE_SCHEMA,
           temperature: 0.35,
           maxOutputTokens: 1024,
+          abortSignal: controller.signal,
         },
       });
     } catch (error) {
       throw this.toAnalysisError(error);
+    } finally {
+      clearTimeout(timer);
     }
 
     return parseAiAnalysis(response.text);

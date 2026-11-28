@@ -5,9 +5,11 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Post,
   Req,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { AuthService } from './auth.service.js';
@@ -18,7 +20,10 @@ type AuthenticatedRequest = Request & { user: JwtPayload };
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly configService: ConfigService,
+  ) {}
 
   @Public()
   @Post('login')
@@ -33,6 +38,25 @@ export class AuthController {
     }
 
     return this.authService.login(parsed.data.email, parsed.data.password);
+  }
+
+  /**
+   * Compilazione rapida della login demo. Disabilitata in produzione: la
+   * password non deve essere esposta su un ambiente pubblico.
+   */
+  @Public()
+  @Get('demo')
+  demoCredentials() {
+    if (this.configService.get<string>('NODE_ENV') === 'production') {
+      throw new NotFoundException(
+        'Credenziali demo disponibili solo in ambiente di sviluppo',
+      );
+    }
+
+    return {
+      email: this.configService.getOrThrow<string>('DEMO_EMAIL'),
+      password: this.configService.getOrThrow<string>('DEMO_PASSWORD'),
+    };
   }
 
   @Get('me')

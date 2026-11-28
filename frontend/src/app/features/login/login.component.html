@@ -1,0 +1,112 @@
+<div class="login">
+  <section class="brand-panel" aria-label="R.M.P Digital Asset Management">
+    <div class="brand-panel__top">
+      <span class="brand-panel__eyebrow">R.M.P / Studio Archive</span>
+      <span class="brand-panel__index">01 — 26</span>
+    </div>
+
+    <div class="brand-panel__copy">
+      <h1 class="brand-panel__logo">R.<em>M.</em>P</h1>
+      <p class="brand-panel__title">Digital Asset Management</p>
+      <p class="brand-panel__text">
+        Un archivio fotografico essenziale per la campagna: carica, cataloga e approva ogni immagine
+        in un unico spazio.
+      </p>
+    </div>
+
+    <div class="brand-panel__bottom">
+      <div class="brand-panel__rule"></div>
+      <div class="brand-panel__meta">
+        <span>Fashion imagery</span>
+        <span>AI cataloguing</span>
+        <span>Line List</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-panel">
+    <div class="form-card">
+      <p class="eyebrow">Accesso riservato</p>
+      <h2>Entra nell’archivio</h2>
+      <p class="lede">Usa le credenziali del tuo account per gestire foto, stati e cataloghi.</p>
+
+      @if (error()) {
+        <div class="alert alert--error" role="alert">{{ error() }}</div>
+      }
+
+      @if (demoMessage()) {
+        <div class="alert alert--info" role="status">{{ demoMessage() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <label class="field">
+          <span class="field__label">Email</span>
+          <input
+            formControlName="email"
+            type="email"
+            autocomplete="email"
+            placeholder="nome@studio.it"
+            [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="field__error">Inserisci un’email valida</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field__label">Password</span>
+          <span class="password">
+            <input
+              formControlName="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            />
+            <button
+              type="button"
+              class="password__toggle"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Nascondi password' : 'Mostra password'"
+            >
+              {{ showPassword() ? 'Nascondi' : 'Mostra' }}
+            </button>
+          </span>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="field__error">Inserisci la password</span>
+          }
+        </label>
+
+        <button class="btn btn--primary" type="submit" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="spinner" aria-hidden="true"></span>
+            Accesso in corso…
+          } @else {
+            Accedi
+          }
+        </button>
+      </form>
+
+      <div class="divider"><span>oppure</span></div>
+
+      <button class="btn btn--demo" type="button" (click)="fillDemo()" [disabled]="demoLoading()">
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path d="M12 3v18M3 12h18" stroke-linecap="round" />
+        </svg>
+        {{ demoLoading() ? 'Recupero credenziali…' : 'Usa le credenziali demo' }}
+      </button>
+
+      <p class="hint">Le credenziali demo sono disponibili solo con il backend in sviluppo.</p>
+
+      <p class="footer">© {{ year }} R.M.P — Archivio interno</p>
+    </div>
+  </section>
+</div>

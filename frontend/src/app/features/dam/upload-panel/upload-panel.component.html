@@ -1,0 +1,167 @@
+<section class="upload" aria-labelledby="upload-title">
+  <div class="upload__head">
+    <div>
+      <p class="eyebrow">Caricamento</p>
+      <h2 id="upload-title">Aggiungi foto alla collezione</h2>
+    </div>
+    <span class="upload__constraint">JPEG / PNG · max 25 MB per file</span>
+  </div>
+
+  <input
+    #fileInput
+    class="dropzone__input"
+    type="file"
+    multiple
+    accept=".jpg,.jpeg,.png"
+    (change)="onFilesSelected($event)"
+    tabindex="-1"
+    aria-hidden="true"
+  />
+
+  <div
+    class="dropzone"
+    [class.dropzone--dragging]="dragging()"
+    [class.dropzone--busy]="uploading()"
+    role="button"
+    tabindex="0"
+    aria-label="Trascina o seleziona immagini JPEG e PNG"
+    (click)="fileInput.click()"
+    (keydown)="onDropzoneKeydown($event, fileInput)"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <span class="dropzone__icon" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+        <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />
+      </svg>
+    </span>
+
+    <p class="dropzone__title">
+      @if (uploading()) {
+        Elaborazione delle immagini…
+      } @else {
+        Trascina qui le immagini
+      }
+    </p>
+    <p class="dropzone__text">
+      @if (uploading()) {
+        Attendi la fine del caricamento e della generazione thumbnail.
+      } @else {
+        oppure <span>seleziona dal computer</span>
+      }
+    </p>
+    <p class="dropzone__note">
+      I RAW e i file corrotti vengono scartati senza bloccare il resto del batch.
+    </p>
+  </div>
+
+  @if (uploading()) {
+    <div class="progress" aria-live="polite">
+      <div class="progress__row">
+        <span>
+          @if (progress() < 100) {
+            Caricamento in corso
+          } @else {
+            Elaborazione lato server
+          }
+        </span>
+        <span>{{ progress() }}%</span>
+      </div>
+      <div
+        class="progress__track"
+        role="progressbar"
+        aria-label="Avanzamento caricamento"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="progress()"
+      >
+        <span class="progress__bar" [style.width.%]="progress()"></span>
+      </div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert--error" role="alert">
+      <span>{{ error() }}</span>
+      <button
+        type="button"
+        class="alert__close"
+        aria-label="Chiudi messaggio"
+        (click)="dismissError()"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  @if (summary(); as result) {
+    <div class="summary" aria-live="polite">
+      <div class="summary__head">
+        <div>
+          <p class="eyebrow">Esito caricamento</p>
+          <p class="summary__counts">
+            <strong>{{ result.successCount }}</strong> importate
+            <span aria-hidden="true">·</span>
+            <strong>{{ result.errors.length }}</strong> scartate
+          </p>
+        </div>
+        <button
+          type="button"
+          class="summary__close"
+          aria-label="Chiudi riepilogo"
+          (click)="dismissSummary()"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="summary__grid">
+        <div class="summary__column">
+          <h3 class="summary__title">Importate</h3>
+          @if (result.uploaded.length === 0) {
+            <p class="summary__empty">Nessun file importato.</p>
+          } @else {
+            <ul class="summary__list">
+              @for (name of result.uploaded; track name) {
+                <li class="summary__item summary__item--ok">
+                  <span class="summary__mark" aria-hidden="true">✓</span>
+                  <span>{{ name }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="summary__column">
+          <h3 class="summary__title">Scartate</h3>
+          @if (result.errors.length === 0) {
+            <p class="summary__empty">Nessun file scartato.</p>
+          } @else {
+            <ul class="summary__list">
+              @for (issue of result.errors; track issue.filename + issue.code) {
+                <li class="summary__item summary__item--error">
+                  <span class="summary__mark" aria-hidden="true">!</span>
+                  <span>
+                    <strong>{{ issue.filename }}</strong>
+                    <small>{{ issue.message }}</small>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

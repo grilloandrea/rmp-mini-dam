@@ -1,0 +1,214 @@
+<div class="overlay" (click)="close()">
+  <aside
+    class="panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="photo-detail-title"
+    (click)="$event.stopPropagation()"
+  >
+    @if (local(); as photo) {
+      <header class="panel__head">
+        <div class="panel__heading">
+          <p class="eyebrow">Scheda foto</p>
+          <h2 id="photo-detail-title">{{ photo.originalFilename }}</h2>
+        </div>
+        <button
+          #closeButton
+          type="button"
+          class="icon-button"
+          aria-label="Chiudi scheda foto"
+          (click)="close()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="panel__scroll">
+        <div class="preview">
+          <app-auth-image
+            [photoId]="photo.id"
+            variant="original"
+            [alt]="photo.originalFilename"
+            fit="contain"
+          />
+        </div>
+
+        <div class="content">
+          <section class="status-block" aria-labelledby="status-title">
+            <p class="eyebrow" id="status-title">Workflow</p>
+            <div class="status-actions" role="group" aria-label="Stato foto">
+              @for (status of statuses; track status) {
+                <button
+                  type="button"
+                  class="status-option"
+                  [class.status-option--active]="photo.status === status"
+                  [attr.aria-pressed]="photo.status === status"
+                  [disabled]="statusSaving()"
+                  (click)="onStatus(status)"
+                >
+                  {{ statusLabels[status] }}
+                </button>
+              }
+            </div>
+            @if (statusSaving()) {
+              <p class="inline-loading">
+                <span class="spinner spinner--dark" aria-hidden="true"></span>
+                Salvataggio stato…
+              </p>
+            }
+          </section>
+
+          @if (actionError()) {
+            <div class="alert" role="alert">{{ actionError() }}</div>
+          }
+
+          <section class="ai-block" aria-labelledby="ai-title">
+            <div class="section-head">
+              <p class="eyebrow" id="ai-title">Analisi AI</p>
+              <span
+                class="ai-status"
+                [class.ai-status--ready]="!analyzing() && photo.aiStatus === 'READY'"
+                [class.ai-status--failed]="!analyzing() && photo.aiStatus === 'FAILED'"
+                [class.ai-status--busy]="analyzing() || aiBusy()"
+              >
+                @if (aiBusy()) {
+                  <span class="ai-status__dot" aria-hidden="true"></span>
+                }
+                {{ aiStatusLabel() }}
+              </span>
+            </div>
+
+            @if (analyzing()) {
+              <div class="ai-loading" role="status">
+                <span class="spinner spinner--dark" aria-hidden="true"></span>
+                <span>
+                  Gemini sta analizzando la foto. L’operazione può richiedere qualche secondo.
+                </span>
+              </div>
+            } @else if (aiBusy()) {
+              <p class="muted">
+                L’analisi è in coda. Tag e descrizione compariranno automaticamente appena
+                disponibili.
+              </p>
+            } @else {
+              @if (tags().length > 0) {
+                <ul class="tag-list" aria-label="Tag generati dall'AI">
+                  @for (tag of tags(); track tag.label) {
+                    <li>
+                      <span>{{ tag.label }}</span>
+                      {{ tag.value }}
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">Nessun tag AI disponibile.</p>
+              }
+
+              @if (photo.description) {
+                <p class="description">{{ photo.description }}</p>
+              } @else {
+                <p class="muted">Descrizione non ancora disponibile.</p>
+              }
+            }
+
+            @if (photo.aiError && !analyzing()) {
+              <div class="ai-error" role="alert">
+                <strong>Analisi da rigenerare</strong>
+                <span>{{ photo.aiError }}</span>
+              </div>
+            }
+
+            @if (!aiBusy() || analyzing()) {
+              <button
+                type="button"
+                class="button button--outline"
+                [disabled]="analyzing()"
+                (click)="onAnalyze()"
+              >
+                @if (analyzing()) {
+                  <span class="spinner spinner--dark" aria-hidden="true"></span>
+                  Analisi in corso…
+                } @else if (photo.aiStatus === 'FAILED') {
+                  Rigenera analisi AI
+                } @else {
+                  Rigenera tag e descrizione
+                }
+              </button>
+            }
+          </section>
+
+          <section class="metadata" aria-labelledby="meta-title">
+            <p class="eyebrow" id="meta-title">Metadati</p>
+            <dl class="meta-grid">
+              <div>
+                <dt>Risoluzione</dt>
+                <dd>{{ resolution() }}</dd>
+              </div>
+              <div>
+                <dt>Peso</dt>
+                <dd>{{ formatBytes(photo.sizeBytes) }}</dd>
+              </div>
+              <div>
+                <dt>Data scatto</dt>
+                <dd>
+                  @if (photo.takenAt) {
+                    {{ photo.takenAt | date: 'dd/MM/yyyy HH:mm' }}
+                  } @else {
+                    Non disponibile
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Fotocamera</dt>
+                <dd>{{ photo.cameraModel ?? 'Non disponibile' }}</dd>
+              </div>
+              <div>
+                <dt>Formato</dt>
+                <dd>{{ photo.mimeType }}</dd>
+              </div>
+              <div>
+                <dt>Caricata il</dt>
+                <dd>{{ photo.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="catalog" aria-labelledby="catalog-title">
+            <div class="section-head">
+              <p class="eyebrow" id="catalog-title">Line List</p>
+              @if (photo.lineListItem; as item) {
+                <span class="catalog__code"> {{ item.styleCode }} · {{ item.colorCode }} </span>
+              }
+            </div>
+
+            @if (photo.lineListItem; as item) {
+              <div class="catalog__card">
+                <h3>{{ item.styleName ?? 'Articolo senza nome' }}</h3>
+                <dl class="catalog__grid">
+                  <div>
+                    <dt>Stagione</dt>
+                    <dd>{{ display(item.season) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Divisione</dt>
+                    <dd>{{ display(item.divisionDescription) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Genere</dt>
+                    <dd>{{ display(item.gender) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Mercato</dt>
+                    <dd>{{ display(item.emea) }}</dd>
+                  </div>
+                </dl>
+              </div>
+            } @else {
+              <p class="muted">Nessun articolo Line List abbinato a questa foto.</p>
+            }
+          </section>
+        </div>
+      </div>
+    }
+  </aside>
+</div>

@@ -1,0 +1,250 @@
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" routerLink="/" aria-label="R.M.P — home">
+      <span class="brand__mark">R.M.P</span>
+      <span class="brand__rule" aria-hidden="true"></span>
+      <span class="brand__name">Digital Asset Management</span>
+    </a>
+
+    <div class="topbar__right">
+      @if (user(); as currentUser) {
+        <span class="topbar__user">{{ currentUser.email }}</span>
+      }
+      <button type="button" class="topbar__logout" (click)="logout()">Esci</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero" aria-labelledby="archive-title">
+      <div class="hero__copy">
+        <p class="eyebrow">Archivio fotografico / Campagna</p>
+        <h1 id="archive-title">Collezione <em>R.M.P</em></h1>
+        <p class="lede">
+          Carica, cataloga e approva le immagini in un unico spazio. L’analisi AI compila tag e
+          descrizioni in italiano.
+        </p>
+      </div>
+
+      <dl class="hero__stats">
+        <div>
+          <dt>Foto in archivio</dt>
+          <dd>{{ total() }}</dd>
+        </div>
+        <div>
+          <dt>In coda AI</dt>
+          <dd>{{ pendingAiCount() }}</dd>
+        </div>
+        <div>
+          <dt>Filtro attivo</dt>
+          <dd class="hero__filter">{{ activeFilterLabel() }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <app-upload-panel (batchDone)="onUploadDone($event)" />
+
+    <section class="workspace" aria-labelledby="gallery-title">
+      <div class="toolbar">
+        <app-filter-bar
+          [status]="statusFilter()"
+          [tag]="tagFilter()"
+          [search]="searchInput()"
+          [tags]="tags()"
+          (statusChange)="onStatusChange($event)"
+          (tagChange)="onTagChange($event)"
+          (searchChange)="onSearchInput($event)"
+          (resetFilters)="resetFilters()"
+        />
+
+        <input
+          #lineListInput
+          type="file"
+          accept=".xlsx"
+          hidden
+          (change)="onLineListSelected($event)"
+        />
+
+        <div class="toolbar__actions">
+          <button
+            type="button"
+            class="action"
+            [disabled]="importing()"
+            (click)="lineListInput.click()"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 4v12m0 0 4-4m-4 4-4-4" />
+              <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+            </svg>
+            {{ importing() ? 'Importazione…' : 'Importa Line List' }}
+          </button>
+
+          <button type="button" class="action" [disabled]="exporting()" (click)="exportCsv()">
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20V8m0 0 4 4m-4-4-4 4" />
+              <path d="M4 4v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V4" />
+            </svg>
+            {{ exporting() ? 'Esportazione…' : 'Esporta CSV' }}
+          </button>
+        </div>
+      </div>
+
+      @if (notice(); as message) {
+        <div class="notice" [class.notice--error]="message.tone === 'error'" role="status">
+          <span>{{ message.text }}</span>
+          <button
+            type="button"
+            class="notice__close"
+            aria-label="Chiudi messaggio"
+            (click)="dismissNotice()"
+          >
+            ×
+          </button>
+        </div>
+      }
+
+      @if (importResult(); as result) {
+        <div class="import-result">
+          <div class="import-result__head">
+            <div>
+              <p class="eyebrow">Line List importata</p>
+              <h2>{{ result.fileName }}</h2>
+            </div>
+            <button
+              type="button"
+              class="notice__close"
+              aria-label="Chiudi riepilogo Line List"
+              (click)="clearImportResult()"
+            >
+              ×
+            </button>
+          </div>
+
+          <dl class="import-result__stats">
+            <div>
+              <dt>Righe</dt>
+              <dd>{{ result.totalRows }}</dd>
+            </div>
+            <div>
+              <dt>Importate</dt>
+              <dd>{{ result.imported }}</dd>
+            </div>
+            <div>
+              <dt>Nuove</dt>
+              <dd>{{ result.created }}</dd>
+            </div>
+            <div>
+              <dt>Aggiornate</dt>
+              <dd>{{ result.updated }}</dd>
+            </div>
+            <div>
+              <dt>Foto abbinate</dt>
+              <dd>{{ result.photosLinked }}</dd>
+            </div>
+            <div>
+              <dt>Scartate</dt>
+              <dd>{{ result.skipped }}</dd>
+            </div>
+          </dl>
+
+          @if (result.errors.length > 0) {
+            <ul class="import-result__errors">
+              @for (issue of result.errors; track $index) {
+                <li>
+                  <strong>Riga {{ issue.rowNumber }}</strong>
+                  {{ issue.message }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      @if (error()) {
+        <div class="load-error" role="alert">
+          <span>{{ error() }}</span>
+          <div class="load-error__actions">
+            <button type="button" (click)="loadPhotos(true)">Riprova</button>
+            <button
+              type="button"
+              class="load-error__close"
+              aria-label="Chiudi errore"
+              (click)="dismissError()"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="gallery-head">
+        <div>
+          <p class="eyebrow">Galleria</p>
+          <h2 id="gallery-title">Immagini selezionate</h2>
+        </div>
+        <p class="gallery-head__count">{{ photos().length }} di {{ total() }}</p>
+      </div>
+
+      @if (loading()) {
+        <div class="grid" aria-busy="true" aria-label="Caricamento foto">
+          @for (item of skeletons; track item) {
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="skeleton-card__media"></div>
+              <div class="skeleton-card__line"></div>
+              <div class="skeleton-card__line skeleton-card__line--short"></div>
+            </div>
+          }
+        </div>
+      } @else if (photos().length === 0) {
+        <div class="empty">
+          <span class="empty__mark" aria-hidden="true">R.M.P</span>
+          <h2>Nessuna foto trovata</h2>
+          <p>Carica le prime immagini oppure modifica i filtri per esplorare l’archivio.</p>
+          @if (statusFilter() !== 'ALL' || tagFilter() || appliedSearch()) {
+            <button type="button" class="action" (click)="resetFilters()">Azzera filtri</button>
+          }
+        </div>
+      } @else {
+        <div class="grid">
+          @for (photo of photos(); track photo.id) {
+            <app-photo-card [photo]="photo" (open)="openPhoto($event)" />
+          }
+        </div>
+
+        @if (page() < totalPages()) {
+          <div class="load-more">
+            <button
+              type="button"
+              class="action action--wide"
+              [disabled]="loadingMore()"
+              (click)="loadMore()"
+            >
+              {{ loadingMore() ? 'Caricamento…' : 'Carica altre foto' }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  </main>
+
+  @if (selectedPhoto(); as photo) {
+    <app-photo-detail [photo]="photo" (updated)="onPhotoUpdated($event)" (closed)="closePhoto()" />
+  }
+</div>

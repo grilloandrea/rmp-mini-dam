@@ -1,0 +1,86 @@
+<div class="filters">
+  <div class="filters__group">
+    <span class="filters__label">Stato</span>
+    <div class="segmented" role="group" aria-label="Filtra per stato">
+      @for (option of statusFilters; track option.value) {
+        <button
+          type="button"
+          class="segmented__item"
+          [class.segmented__item--active]="status() === option.value"
+          [attr.aria-pressed]="status() === option.value"
+          (click)="statusChange.emit(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <label class="filter">
+    <span class="filters__label">Tag</span>
+    <span class="select">
+      <select
+        [value]="tag()"
+        [disabled]="tagCount() === 0"
+        (change)="onTagChange($event)"
+        aria-label="Filtra per tag"
+      >
+        <option value="">Tutti i tag</option>
+
+        @if (tags().colors.length > 0) {
+          <optgroup label="Colore">
+            @for (value of tags().colors; track value) {
+              <option [value]="value">{{ value }}</option>
+            }
+          </optgroup>
+        }
+
+        @if (tags().garments.length > 0) {
+          <optgroup label="Tipo di capo">
+            @for (value of tags().garments; track value) {
+              <option [value]="value">{{ value }}</option>
+            }
+          </optgroup>
+        }
+
+        @if (tags().backgrounds.length > 0) {
+          <optgroup label="Sfondo">
+            @for (value of tags().backgrounds; track value) {
+              <option [value]="value">{{ value }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </span>
+  </label>
+
+  <label class="filter filter--search">
+    <span class="filters__label">Cerca</span>
+    <span class="search">
+      <svg
+        viewBox="0 0 24 24"
+        width="15"
+        height="15"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.5 4.5" stroke-linecap="round" />
+      </svg>
+      <input
+        type="search"
+        [value]="search()"
+        (input)="onSearchInput($event)"
+        placeholder="Nome file o SKU"
+        autocomplete="off"
+        aria-label="Cerca per nome file o SKU"
+      />
+    </span>
+  </label>
+
+  @if (hasFilters()) {
+    <button type="button" class="clear" (click)="resetFilters.emit()">Azzera filtri</button>
+  }
+</div>

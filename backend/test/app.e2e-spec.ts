@@ -38,6 +38,17 @@ describe('R.M.P API (e2e)', () => {
       .expect(401);
   });
 
+  it('espone le credenziali demo solo fuori produzione', () => {
+    return request(app.getHttpServer())
+      .get('/api/auth/demo')
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.email).toContain('@');
+        expect(typeof body.password).toBe('string');
+        expect(body.password.length).toBeGreaterThan(0);
+      });
+  });
+
   afterAll(async () => {
     await app.close();
   });

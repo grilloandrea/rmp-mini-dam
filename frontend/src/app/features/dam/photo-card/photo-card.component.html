@@ -1,0 +1,65 @@
+<article
+  class="card"
+  role="button"
+  tabindex="0"
+  [attr.aria-label]="'Apri scheda di ' + photo().originalFilename"
+  (click)="open.emit(photo())"
+  (keydown)="onKeydown($event)"
+>
+  <div class="card__media">
+    <app-auth-image [photoId]="photo().id" variant="thumbnail" [alt]="photo().originalFilename" />
+
+    <span
+      class="status"
+      [class.status--review]="photo().status === 'TO_REVIEW'"
+      [class.status--approved]="photo().status === 'APPROVED'"
+      [class.status--rejected]="photo().status === 'REJECTED'"
+    >
+      {{ photo().statusLabel }}
+    </span>
+
+    @if (aiBusy()) {
+      <span class="ai ai--busy">
+        <span class="ai__dot" aria-hidden="true"></span>
+        {{ aiLabel() }}
+      </span>
+    } @else if (photo().aiStatus === 'FAILED') {
+      <span class="ai ai--failed">{{ aiLabel() }}</span>
+    }
+  </div>
+
+  <div class="card__body">
+    <h3 class="card__title">{{ photo().originalFilename }}</h3>
+
+    @if (sku(); as value) {
+      <p class="card__sku">SKU {{ value }}</p>
+    }
+
+    @if (tags().length > 0) {
+      <ul class="card__tags" aria-label="Tag AI">
+        @for (tag of tags(); track tag) {
+          <li>{{ tag }}</li>
+        }
+      </ul>
+    } @else if (aiBusy()) {
+      <p class="card__pending">Analisi AI in corso…</p>
+    } @else {
+      <p class="card__pending">Nessun tag AI disponibile</p>
+    }
+
+    <span class="card__open">
+      Apri scheda
+      <svg
+        viewBox="0 0 24 24"
+        width="13"
+        height="13"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="M5 12h14m-5-5 5 5-5 5" stroke-linecap="round" />
+      </svg>
+    </span>
+  </div>
+</article>
