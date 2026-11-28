@@ -7,19 +7,34 @@ Leggere questo file all'inizio di ogni step e aggiornarlo alla fine. Restare ent
 - Node.js 22, npm, TypeScript strict, Vitest.
 - PostgreSQL Neon con Prisma 7 e `@prisma/adapter-pg`.
 - Auth JWT con guard globale; utente demo creato da seed a ogni avvio.
-- Storage locale in sviluppo; Supabase Storage previsto in produzione.
+- Immagini: Sharp, exifr; parser multipart Busboy con isolamento per file.
+- Line List: ExcelJS. Storage locale in sviluppo; Supabase Storage in produzione.
 - Gemini (`@google/genai`) previsto dallo Step 3.
 
 ## Mappa cartelle
 - `backend/src/config`: validazione env con Zod.
 - `backend/src/database`: PrismaService, SeedService, DatabaseModule.
-- `backend/src/modules/auth`: login JWT, guard globale, decorator `@Public()`.
+- `backend/src/common/multipart`: upload multipart per-file.
+- `backend/src/common/sku`: parsing `<part1>_<part2>_...`.
+- `backend/src/modules/auth`: login JWT, guard globale, `@Public()`.
+- `backend/src/modules/photos`: upload, Sharp/EXIF, query, file, CSV.
+- `backend/src/modules/line-list`: parser Excel e matching SKU.
+- `backend/src/modules/storage`: driver locale e Supabase.
 - `backend/src/modules/health`: health check con verifica database.
-- `backend/prisma`: schema e migrazioni versionate.
-- `backend/src/generated/prisma`: client generato, non versionato.
-- `frontend/src/app`: applicazione Angular; feature in arrivo negli Step 2-5.
-- `test-assets/`: materiale riservato locale, ignorato da Git.
-- `uploads/`: storage locale, ignorato da Git.
+- `backend/prisma`: schema e migrazioni; client generato in `src/generated/prisma`.
+- `frontend/src/app`: applicazione Angular; UI in arrivo negli Step 3-5.
+- `test-assets/` e `uploads/`: materiale locale ignorato da Git.
+
+## API (prefisso `/api`, JWT salvo `@Public`)
+- `POST /auth/login` pubblico; `GET /auth/me`.
+- `POST /photos/upload`: multipart, più file, max 25 MiB ciascuno; risposta con `uploaded` ed `errors`.
+- `GET /photos`: filtri combinabili `status`, `tag`, `search`; `page`, `limit`.
+- `GET /photos/tags`; `GET /photos/:id`; `GET /photos/:id/file/thumbnail|original`.
+- `PATCH /photos/:id/status`: body `{ "status": "TO_REVIEW|APPROVED|REJECTED" }`
+  (accettati anche `Da rivedere`, `Approvata`, `Scartata`).
+- `GET /photos/export.csv`: stessi filtri; UTF-8 BOM, `;`, CRLF.
+- `POST /line-list/import`: multipart `.xlsx`, campo file; riepilogo import e abbinamenti.
+- `GET /health` pubblico.
 
 ## Comandi (dalla root)
 ```bash
@@ -38,27 +53,28 @@ npm run prisma:generate
 npm run prisma:migrate:dev -- --name nome_migrazione
 npm run prisma:migrate:deploy
 ```
-Produzione: `NODE_ENV=production`; non usare storage locale su filesystem effimero.
+Produzione: `NODE_ENV=production`; storage locale vietato, usare Supabase.
 
 ## Schema DB
 - `User`: `id`, `email` unique, `passwordHash`, timestamp.
-- `Photo`: file e storage key, dimensioni/peso/EXIF, stato `TO_REVIEW|APPROVED|REJECTED`,
+- `Photo`: storage key, dimensioni/peso/EXIF, stato `TO_REVIEW|APPROVED|REJECTED`,
   tag AI e descrizione, stato AI `PENDING|PROCESSING|READY|FAILED`, SKU e relazione opzionale.
 - `LineListItem`: dati Excel A-G, `styleCode` + `colorCode` unique, relazione 1:N con Photo.
 - FK `Photo.lineListItemId` con `onDelete: SetNull`; migrazioni Prisma versionate.
 
 ## Convenzioni
-- Prefisso API globale `/api`; rotte pubbliche solo con `@Public()`.
-- Import relativi ESM con estensione `.js`; usare `import.meta.dirname`, non `__dirname`.
+- Upload: un errore su un file non blocca gli altri; errori con `filename/code/message`.
+- Chiavi storage UUID generate dal backend; mai path derivati dal filename utente.
 - Config solo da env validato; nessun segreto in codice, log, test o commit.
-- Errori HTTP espliciti, validazione ai confini, operazioni per singolo file isolate.
+- Import ESM relativi con `.js`; niente `__dirname`.
 - UI: palette `#3D4435` / `#F4F3EF`, stile editoriale, responsive e accessibile.
 - Git incrementale: ogni step verificato termina con un commit pulito.
 
 ## Stato attuale
-- **Step 1 completato**: scaffold, Git, Prisma Neon migrato, seed demo, auth JWT,
-  health check, `.env.example`, `.gitignore`. Backend e frontend compilano.
-- Prossimo: **Step 2** - upload drag & drop robusto, Sharp/EXIF, storage locale, galleria.
+- **Step 1 completato**: scaffold, auth JWT, seed demo, Neon, health check.
+- **Step 2 completato**: upload batch robusto, Sharp/EXIF/thumbnail, storage locale e
+  Supabase, filtri/stati/dettaglio, matching Line List bidirezionale, export CSV.
+- Prossimo: **Step 3** - Gemini, tag/descrizione AI, coda e retry.
 
 ## Promemoria utente
 - Copiare i file del kit in `test-assets/` entro la fine dello Step 4.
