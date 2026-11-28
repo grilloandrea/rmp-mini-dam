@@ -1,0 +1,87 @@
+// Schema Prisma del mini-DAM R.M.P.
+// Le migrazioni vengono applicate al database Neon tramite `prisma migrate deploy`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PhotoStatus {
+  TO_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum AiStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+/// Articolo importato dalla Line List Excel. Fa da catalogo per il matching SKU.
+model LineListItem {
+  id                  String   @id @default(uuid()) @db.Uuid
+  season              String?
+  divisionDescription String?  @map("division_description")
+  styleCode           String   @map("style_code")
+  colorCode           String   @map("color_code")
+  gender              String?
+  emea                String?
+  styleName           String?  @map("style_name")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  photos              Photo[]
+
+  @@unique([styleCode, colorCode])
+  @@index([styleCode])
+  @@map("line_list_items")
+}
+
+model Photo {
+  id               String      @id @default(uuid()) @db.Uuid
+  originalFilename String      @map("original_filename")
+  storageKey       String      @unique @map("storage_key")
+  thumbnailKey     String      @unique @map("thumbnail_key")
+  mimeType         String      @map("mime_type")
+  sizeBytes        Int         @map("size_bytes")
+  width            Int
+  height           Int
+  takenAt          DateTime?   @map("taken_at")
+  cameraModel      String?     @map("camera_model")
+  status           PhotoStatus @default(TO_REVIEW)
+
+  colorTag      String?  @map("color_tag")
+  garmentTag    String?  @map("garment_tag")
+  backgroundTag String?  @map("background_tag")
+  description   String?
+  aiStatus      AiStatus @default(PENDING) @map("ai_status")
+  aiError       String?  @map("ai_error")
+
+  styleCode      String?       @map("style_code")
+  colorCode      String?       @map("color_code")
+  lineListItemId String?       @db.Uuid @map("line_list_item_id")
+  lineListItem   LineListItem? @relation(fields: [lineListItemId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([styleCode, colorCode])
+  @@index([lineListItemId])
+  @@map("photos")
+}

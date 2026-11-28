@@ -1,0 +1,45 @@
+# Segreti e variabili d'ambiente (solo gli esempi sono versionati)
+.env
+.env.*
+!.env.example
+
+# Dipendenze
+node_modules/
+**/node_modules/
+
+# Build e cache
+dist/
+**/dist/
+build/
+**/build/
+coverage/
+**/coverage/
+frontend/.angular/
+backend/public/
+backend/src/generated/prisma/
+*.tsbuildinfo
+
+# Upload e file di lavoro locali
+uploads/
+**/uploads/
+
+# Materiale riservato: foto di test, RAW e Line List
+test-assets/
+*.CR2
+*.cr2
+*.xlsx
+
+# Log e file di sistema
+*.log
+npm-debug.log*
+logs/
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Credenziali e certificati locali
+*.pem
+*.key

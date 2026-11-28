@@ -1,0 +1,19 @@
+{
+  "name": "rmp-dam",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mini-DAM full-stack per shooting e-commerce fashion",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev:backend": "npm --prefix backend run start:dev",
+    "dev:frontend": "npm --prefix frontend start",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm run build:frontend && npm run build:backend",
+    "start": "npm --prefix backend run start:prod",
+    "test": "npm --prefix backend run test",
+    "test:e2e": "npm --prefix backend run test:e2e"
+  }
+}
