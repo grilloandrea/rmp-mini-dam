@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { MultipartModule } from './common/multipart/multipart.module.js';
 import { validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
+import { AiModule } from './modules/ai/ai.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { LineListModule } from './modules/line-list/line-list.module.js';
@@ -20,6 +21,7 @@ import { PhotosModule } from './modules/photos/photos.module.js';
     MultipartModule,
     AuthModule,
     HealthModule,
+    AiModule,
     PhotosModule,
     LineListModule,
   ],

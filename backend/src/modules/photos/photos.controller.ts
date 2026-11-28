@@ -16,11 +16,13 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { MultipartParserService } from '../../common/multipart/multipart-parser.service.js';
+import { AiQueueService } from '../ai/ai-queue.service.js';
 import {
   photoExportQuerySchema,
   photoListQuerySchema,
 } from './dto/photo-query.dto.js';
 import { PhotoUploadService } from './photo-upload.service.js';
+import { toPhotoResponse } from './photo-response.js';
 import { PhotosService } from './photos.service.js';
 import { buildPhotosCsv } from './photos.csv.js';
 
@@ -29,6 +31,7 @@ export class PhotosController {
   constructor(
     private readonly photosService: PhotosService,
     private readonly uploadService: PhotoUploadService,
+    private readonly aiQueue: AiQueueService,
     private readonly multipart: MultipartParserService,
   ) {}
 
@@ -123,5 +126,22 @@ export class PhotosController {
   @Patch(':id/status')
   updateStatus(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.photosService.updateStatus(id, body);
+  }
+
+  /**
+   * Rigenera l'analisi AI di una foto. La risposta restituisce la foto
+   * aggiornata: se Gemini non è disponibile lo stato AI è `FAILED` con il
+   * relativo messaggio, così l'utente può riprovare.
+   */
+  @Post(':id/analyze')
+  @HttpCode(HttpStatus.OK)
+  async analyze(@Param('id', ParseUUIDPipe) id: string) {
+    // Garantisce un 404 esplicito prima di accodare il lavoro.
+    await this.photosService.findOne(id);
+    const outcome = await this.aiQueue.enqueueAndWait(id);
+
+    return outcome.photo
+      ? toPhotoResponse(outcome.photo)
+      : this.photosService.findOne(id);
   }
 }

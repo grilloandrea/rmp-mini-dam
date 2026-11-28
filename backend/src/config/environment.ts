@@ -21,7 +21,10 @@ const environmentSchema = z.object({
   DEMO_PASSWORD: z.string().min(8),
 
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash'),
+  // Pausa tra due chiamate AI consecutive: il piano gratuito ha un limite RPM.
+  GEMINI_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1500),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
 
   STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
   LOCAL_UPLOAD_DIR: z.string().default('uploads'),

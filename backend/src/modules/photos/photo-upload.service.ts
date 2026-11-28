@@ -8,6 +8,7 @@ import {
 } from '../../common/multipart/multipart-parser.service.js';
 import { extractSkuFromFilename } from '../../common/sku/sku.utils.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import { AiQueueService } from '../ai/ai-queue.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { PhotoProcessingService } from './photo-processing.service.js';
 import { PhotoUploadError } from './photo-upload.error.js';
@@ -41,6 +42,7 @@ export class PhotoUploadService {
     private readonly prisma: PrismaService,
     private readonly processing: PhotoProcessingService,
     private readonly storage: StorageService,
+    private readonly aiQueue: AiQueueService,
   ) {}
 
   /**
@@ -60,6 +62,12 @@ export class PhotoUploadService {
       } catch (error) {
         errors.push(this.toErrorResponse(file, error));
       }
+    }
+
+    // L'analisi AI parte dopo la risposta HTTP e in modo sequenziale. Un
+    // rate-limit o un timeout non devono mai far fallire l'upload.
+    if (uploaded.length > 0) {
+      this.aiQueue.enqueueMany(uploaded.map((photo) => photo.id));
     }
 
     return {

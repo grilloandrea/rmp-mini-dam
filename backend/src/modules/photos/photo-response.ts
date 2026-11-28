@@ -32,6 +32,7 @@ export interface PhotoResponse {
   };
   description: string | null;
   aiStatus: Photo['aiStatus'];
+  aiError: string | null;
   styleCode: string | null;
   colorCode: string | null;
   lineListItem: LineListItem | null;
@@ -61,6 +62,7 @@ export function toPhotoResponse(photo: PhotoWithLineListItem): PhotoResponse {
     },
     description: photo.description,
     aiStatus: photo.aiStatus,
+    aiError: photo.aiError,
     styleCode: photo.styleCode,
     colorCode: photo.colorCode,
     lineListItem: photo.lineListItem,
