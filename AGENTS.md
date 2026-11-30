@@ -11,6 +11,7 @@ Leggere questo file all'inizio di ogni step e aggiornarlo alla fine. Restare ent
 - Line List: ExcelJS. Storage locale in sviluppo; Supabase Storage in produzione.
 - AI: SDK ufficiale `@google/genai` (Gemini Flash), tag e descrizione in italiano.
 - UI: Angular 22 standalone con signals, HttpClient, interceptor JWT e stile editoriale.
+- Deploy: `@nestjs/serve-static` serve la build Angular; un solo servizio Render.
 
 ## Mappa cartelle
 - `backend/src/config`: validazione env con Zod.
@@ -30,9 +31,10 @@ Leggere questo file all'inizio di ogni step e aggiornarlo alla fine. Restare ent
 - `test-assets/` e `uploads/`: materiale locale ignorato da Git.
 
 ## API (prefisso `/api`, JWT salvo `@Public`)
-- `POST /auth/login` pubblico; `GET /auth/demo` pubblico solo fuori produzione; `GET /auth/me`.
-- `POST /photos/upload`: multipart, più file, max 25 MiB ciascuno; risposta con `uploaded`
-  ed `errors`; l'analisi AI parte in background dopo la risposta.
+- `POST /auth/login` pubblico; `GET /auth/config` e `/auth/demo` pubblici (demo solo fuori
+  produzione); `GET /auth/me`.
+- `POST /photos/upload`: multipart, max 10 file / 100 MiB per batch, 25 MiB ciascuno; risposta
+  con `uploaded` ed `errors`; l'analisi AI parte in background dopo la risposta.
 - `GET /photos`: filtri combinabili `status`, `tag`, `search`; `page`, `limit`.
 - `GET /photos/tags`; `GET /photos/:id`; `GET /photos/:id/file/thumbnail|original`.
 - `PATCH /photos/:id/status`: body `{ "status": "TO_REVIEW|APPROVED|REJECTED" }`
@@ -45,22 +47,18 @@ Leggere questo file all'inizio di ogni step e aggiornarlo alla fine. Restare ent
 
 ## Comandi (dalla root)
 ```bash
-npm --prefix backend install
-npm --prefix backend run start:dev       # API http://localhost:3000/api
-npm --prefix frontend install
-npm --prefix frontend start              # UI http://localhost:4200
-npm --prefix backend run build
-npm --prefix frontend run build
-npm --prefix backend run test
-npm --prefix backend run test:e2e
+npm run install:all                      # npm ci backend + frontend
+npm run dev:backend                      # API http://localhost:3000/api
+npm run dev:frontend                     # UI http://localhost:4200
+npm run build                            # Angular + NestJS
+npm run start                            # produzione: API + SPA su :3000
+npm run render:build                     # build + prisma migrate deploy
+npm test && npm run test:e2e
 ```
-Prisma (da `backend/`):
-```bash
-npm run prisma:generate
-npm run prisma:migrate:dev -- --name nome_migrazione
-npm run prisma:migrate:deploy
-```
-Produzione: `NODE_ENV=production`; storage locale vietato, usare Supabase.
+Prisma (da `backend/`): `prisma:generate`, `prisma:migrate:dev -- --name nome`,
+`prisma:migrate:deploy`.
+Produzione: `NODE_ENV=production`, `STORAGE_DRIVER=supabase`, `CORS_ORIGIN=""`;
+la validazione Zod rifiuta l'avvio con storage locale o Supabase incompleto.
 
 ## Schema DB
 - `User`: `id`, `email` unique, `passwordHash`, timestamp.
@@ -72,11 +70,13 @@ Produzione: `NODE_ENV=production`; storage locale vietato, usare Supabase.
 
 ## Convenzioni
 - Upload: un errore su un file non blocca gli altri; errori con `filename/code/message`.
+  Limiti 10 file / 100 MiB per batch; il parser scarta senza accumulare oltre soglia.
 - Chiavi storage UUID generate dal backend; mai path derivati dal filename utente.
 - Config solo da env validato; nessun segreto in codice, log, test o commit.
 - Import ESM relativi con `.js`; niente `__dirname`.
 - AI: coda sequenziale con pausa 1,5 s; errori/timeout → `aiStatus=FAILED`, mai upload fallito.
-- Frontend: immagini e CSV via HttpClient JWT; demo password solo da `/auth/demo` non-prod.
+- Frontend: immagini e CSV via HttpClient JWT; demo nascosta in produzione via `/auth/config`.
+- SPA: ServeStatic con `exclude ['/api/{*path}']`; refresh delle rotte Angular senza 404.
 - UI: palette `#3D4435` / `#F4F3EF`, stile editoriale, responsive e accessibile.
 - Git incrementale: ogni step verificato termina con un commit pulito.
 
@@ -88,8 +88,10 @@ Produzione: `NODE_ENV=production`; storage locale vietato, usare Supabase.
   coda sequenziale, retry/backoff, recovery e rigenerazione manuale.
 - **Step 4 completato**: login demo, upload progress, filtri combinabili, galleria con
   polling AI, dettaglio/modale, metadati, Line List e CSV.
-- Prossimo: **Step 5** - build Angular servita da NestJS, Render e Supabase.
+- **Step 5 completato**: edge-case e limiti batch, ServeStatic con fallback SPA, validazione
+  produzione, Supabase verificato, `render.yaml`, README e remote GitHub configurato.
+- Deploy: push su `origin/main` solo dopo conferma utente; su Render inserire i segreti.
 
 ## Promemoria utente
-- Copiare i file del kit in `test-assets/` prima dello Step 5.
-- Configurare Supabase Storage, GitHub e Render prima dello Step 5.
+- Confermare il `git push` verso `https://github.com/grilloandrea/rmp-mini-dam`.
+- Su Render popolare le env `sync: false` (DB, JWT, demo, Gemini, Supabase).

@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap, type Observable } from 'rxjs';
 import { API_BASE_URL } from './api.config';
-import type { AuthResponse, DemoCredentials } from './models';
+import type { AuthConfig, AuthResponse, DemoCredentials } from './models';
 import { SessionService } from './session.service';
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +22,11 @@ export class AuthService {
    */
   demoCredentials(): Observable<DemoCredentials> {
     return this.http.get<DemoCredentials>(`${API_BASE_URL}/auth/demo`);
+  }
+
+  /** Indica se il pulsante demo deve essere mostrato (solo fuori produzione). */
+  config(): Observable<AuthConfig> {
+    return this.http.get<AuthConfig>(`${API_BASE_URL}/auth/config`);
   }
 
   logout(): void {

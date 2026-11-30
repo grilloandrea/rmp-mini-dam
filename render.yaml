@@ -1,0 +1,48 @@
+# Deploy Render: un unico servizio web che espone API NestJS e build Angular.
+# I valori con `sync: false` vanno inseriti nel dashboard Render: nessun segreto
+# viene salvato in questo file o nel repository.
+services:
+  - type: web
+    name: rmp-mini-dam
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    buildCommand: npm run render:build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.23.5
+      - key: STORAGE_DRIVER
+        value: supabase
+      # Angular è servito dalla stessa origine: nessun CORS aggiuntivo.
+      - key: CORS_ORIGIN
+        value: ""
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: GEMINI_REQUEST_DELAY_MS
+        value: "1500"
+      - key: GEMINI_TIMEOUT_MS
+        value: "45000"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: DEMO_EMAIL
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        sync: false

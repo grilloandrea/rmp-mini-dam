@@ -38,6 +38,15 @@ describe('R.M.P API (e2e)', () => {
       .expect(401);
   });
 
+  it('espone la configurazione demo solo fuori produzione', () => {
+    return request(app.getHttpServer())
+      .get('/api/auth/config')
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.demoEnabled).toBe(true);
+      });
+  });
+
   it('espone le credenziali demo solo fuori produzione', () => {
     return request(app.getHttpServer())
       .get('/api/auth/demo')

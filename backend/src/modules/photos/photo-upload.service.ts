@@ -98,6 +98,13 @@ export class PhotoUploadService {
       );
     }
 
+    if (file.batchLimitExceeded) {
+      throw new PhotoUploadError(
+        'BATCH_TOO_LARGE',
+        'Limite complessivo di 100 MB per caricamento superato: carica meno file alla volta.',
+      );
+    }
+
     if (
       file.truncated ||
       file.sizeBytes > MAX_UPLOAD_BYTES ||

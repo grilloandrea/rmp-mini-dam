@@ -5,6 +5,8 @@ import type { UploadBatchResult, UploadIssue } from '../../../core/models';
 import { PhotoService } from '../../../core/photo.service';
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_BATCH_FILES = 10;
+const MAX_BATCH_BYTES = 100 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png']);
 const RAW_EXTENSIONS = new Set(['.cr2', '.nef', '.arw', '.dng', '.raf', '.orf']);
 
@@ -156,6 +158,21 @@ export class UploadPanelComponent {
     const accepted: File[] = [];
     const errors: UploadIssue[] = [];
 
+    // I limiti del batch proteggono la memoria del backend: meglio chiedere
+    // all'utente di dividere la selezione che rischiare un OOM in produzione.
+    if (files.length > MAX_BATCH_FILES) {
+      return {
+        accepted: [],
+        errors: [
+          {
+            filename: '-',
+            code: 'TOO_MANY_FILES',
+            message: `Massimo ${MAX_BATCH_FILES} file per caricamento. Dividi la selezione in più batch.`,
+          },
+        ],
+      };
+    }
+
     for (const file of files) {
       const extension = this.extensionOf(file.name);
 
@@ -186,6 +203,21 @@ export class UploadPanelComponent {
       } else {
         accepted.push(file);
       }
+    }
+
+    const acceptedBytes = accepted.reduce((total, file) => total + file.size, 0);
+
+    if (acceptedBytes > MAX_BATCH_BYTES) {
+      return {
+        accepted: [],
+        errors: [
+          {
+            filename: '-',
+            code: 'BATCH_TOO_LARGE',
+            message: 'La selezione supera 100 MB complessivi. Carica meno immagini alla volta.',
+          },
+        ],
+      };
     }
 
     return { accepted, errors };

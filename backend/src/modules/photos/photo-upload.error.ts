@@ -1,6 +1,7 @@
 export type PhotoUploadErrorCode =
   | 'EMPTY_FILE'
   | 'FILE_TOO_LARGE'
+  | 'BATCH_TOO_LARGE'
   | 'RAW_NOT_SUPPORTED'
   | 'UNSUPPORTED_FORMAT'
   | 'INVALID_IMAGE'

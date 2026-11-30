@@ -41,6 +41,18 @@ export class AuthController {
   }
 
   /**
+   * Configurazione pubblica minima della login: permette alla UI di nascondere
+   * il pulsante demo in produzione senza esporre alcuna credenziale.
+   */
+  @Public()
+  @Get('config')
+  config() {
+    return {
+      demoEnabled: this.configService.get<string>('NODE_ENV') !== 'production',
+    };
+  }
+
+  /**
    * Compilazione rapida della login demo. Disabilitata in produzione: la
    * password non deve essere esposta su un ambiente pubblico.
    */

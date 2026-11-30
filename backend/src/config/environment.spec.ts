@@ -33,4 +33,44 @@ describe('validateEnvironment', () => {
       validateEnvironment({ ...validEnvironment, JWT_SECRET: 'corto' }),
     ).toThrowError(/JWT_SECRET/);
   });
+
+  it('disattiva CORS quando non è configurato', () => {
+    const result = validateEnvironment(validEnvironment);
+
+    expect(result.CORS_ORIGIN).toBe('');
+  });
+
+  it('in produzione richiede storage Supabase e credenziali complete', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        NODE_ENV: 'production',
+        STORAGE_DRIVER: 'local',
+      }),
+    ).toThrowError(/STORAGE_DRIVER/);
+
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        NODE_ENV: 'production',
+        STORAGE_DRIVER: 'supabase',
+        SUPABASE_URL: 'https://example.supabase.co',
+        SUPABASE_BUCKET: 'dam-photos',
+      }),
+    ).toThrowError(/SUPABASE_SERVICE_ROLE_KEY/);
+  });
+
+  it('accetta una configurazione di produzione completa', () => {
+    const result = validateEnvironment({
+      ...validEnvironment,
+      NODE_ENV: 'production',
+      STORAGE_DRIVER: 'supabase',
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_BUCKET: 'dam-photos',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+    });
+
+    expect(result.NODE_ENV).toBe('production');
+    expect(result.STORAGE_DRIVER).toBe('supabase');
+  });
 });

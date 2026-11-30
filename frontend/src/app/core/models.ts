@@ -21,6 +21,10 @@ export interface DemoCredentials {
   password: string;
 }
 
+export interface AuthConfig {
+  demoEnabled: boolean;
+}
+
 export interface LineListItem {
   id: string;
   season: string | null;

@@ -87,24 +87,26 @@
         </button>
       </form>
 
-      <div class="divider"><span>oppure</span></div>
+      @if (demoEnabled()) {
+        <div class="divider"><span>oppure</span></div>
 
-      <button class="btn btn--demo" type="button" (click)="fillDemo()" [disabled]="demoLoading()">
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-        >
-          <path d="M12 3v18M3 12h18" stroke-linecap="round" />
-        </svg>
-        {{ demoLoading() ? 'Recupero credenziali…' : 'Usa le credenziali demo' }}
-      </button>
+        <button class="btn btn--demo" type="button" (click)="fillDemo()" [disabled]="demoLoading()">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path d="M12 3v18M3 12h18" stroke-linecap="round" />
+          </svg>
+          {{ demoLoading() ? 'Recupero credenziali…' : 'Usa le credenziali demo' }}
+        </button>
 
-      <p class="hint">Le credenziali demo sono disponibili solo con il backend in sviluppo.</p>
+        <p class="hint">Le credenziali demo sono disponibili solo con il backend in sviluppo.</p>
+      }
 
       <p class="footer">© {{ year }} R.M.P — Archivio interno</p>
     </div>

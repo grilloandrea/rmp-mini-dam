@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -11,7 +11,7 @@ import { apiErrorMessage } from '../../core/http-error';
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
@@ -26,7 +26,17 @@ export class LoginComponent {
   protected readonly showPassword = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly demoMessage = signal<string | null>(null);
+  protected readonly demoEnabled = signal(false);
   protected readonly year = new Date().getFullYear();
+
+  ngOnInit(): void {
+    this.auth.config().subscribe({
+      next: (config) => this.demoEnabled.set(config.demoEnabled),
+      // In caso di errore il pulsante resta nascosto: nessuna credenziale
+      // viene mai inclusa nel bundle Angular.
+      error: () => this.demoEnabled.set(false),
+    });
+  }
 
   onSubmit(): void {
     if (this.submitting()) {

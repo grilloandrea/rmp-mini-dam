@@ -40,7 +40,11 @@ export class LineListController {
       );
     }
 
-    if (file.truncated || file.sizeBytes > MAX_XLSX_BYTES) {
+    if (
+      file.truncated ||
+      file.batchLimitExceeded ||
+      file.sizeBytes > MAX_XLSX_BYTES
+    ) {
       throw new PayloadTooLargeException(
         'Il file Line List supera il limite di 10 MB',
       );

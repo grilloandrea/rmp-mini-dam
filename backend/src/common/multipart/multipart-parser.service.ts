@@ -4,7 +4,12 @@ import { Request } from 'express';
 import { basename } from 'node:path';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-const MAX_FILES_PER_REQUEST = 20;
+export const MAX_FILES_PER_REQUEST = 10;
+/**
+ * Limite complessivo del batch: evita che 10 file da 25 MB occupino tutta la
+ * RAM disponibile su un'istanza Render gratuita (512 MB).
+ */
+export const MAX_BATCH_BYTES = 100 * 1024 * 1024;
 
 export interface IncomingFile {
   originalFilename: string;
@@ -12,6 +17,7 @@ export interface IncomingFile {
   buffer: Buffer;
   sizeBytes: number;
   truncated: boolean;
+  batchLimitExceeded: boolean;
 }
 
 export interface MultipartIssue {
@@ -48,6 +54,7 @@ export class MultipartParserService {
     return new Promise<ParsedMultipart>((resolve, reject) => {
       const files: IncomingFile[] = [];
       const issues: MultipartIssue[] = [];
+      let bufferedBytes = 0;
       let parser: ReturnType<typeof Busboy>;
 
       try {
@@ -71,6 +78,7 @@ export class MultipartParserService {
         const chunks: Buffer[] = [];
         let sizeBytes = 0;
         let truncated = false;
+        let batchLimitExceeded = false;
         const originalFilename =
           this.safeFilename(info.filename) || 'file-senza-nome';
 
@@ -79,10 +87,20 @@ export class MultipartParserService {
         });
 
         stream.on('data', (chunk: Buffer) => {
-          if (!truncated) {
-            chunks.push(chunk);
-            sizeBytes += chunk.length;
+          if (truncated || batchLimitExceeded) {
+            return;
           }
+
+          // Una volta superato il tetto del batch smettiamo di accumulare:
+          // il file viene comunque letto e scartato con un errore esplicito.
+          if (bufferedBytes + chunk.length > MAX_BATCH_BYTES) {
+            batchLimitExceeded = true;
+            return;
+          }
+
+          chunks.push(chunk);
+          sizeBytes += chunk.length;
+          bufferedBytes += chunk.length;
         });
 
         stream.on('error', (error) => {
@@ -103,6 +121,7 @@ export class MultipartParserService {
             buffer: Buffer.concat(chunks),
             sizeBytes,
             truncated,
+            batchLimitExceeded,
           });
         });
       });
