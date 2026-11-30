@@ -506,4 +506,4 @@ npm ci --include=dev (backend + frontend)
 
 ## Tempo impiegato
 
-[DA COMPILARE: es. 6 ore]
+Circa 6 ore
