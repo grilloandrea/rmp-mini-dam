@@ -124,6 +124,21 @@ describe('AiAnalysisService', () => {
     );
   });
 
+  it.each([
+    ['QUOTA_EXHAUSTED', 'Quota Gemini esaurita'],
+    ['RESPONSE_TRUNCATED', 'Risposta AI troncata'],
+    ['OVERLOADED', 'Modello Gemini sovraccarico'],
+  ] as const)('distingue l’errore %s', async (code, expectedMessage) => {
+    gemini.analyze.mockRejectedValue(
+      new AiAnalysisError(code, 'Dettaglio tecnico'),
+    );
+
+    const outcome = await createService().analyze('photo-1');
+
+    expect(outcome.status).toBe('FAILED');
+    expect(outcome.error).toContain(expectedMessage);
+  });
+
   it('restituisce 404 per una foto inesistente', async () => {
     prisma.photo.findUnique.mockResolvedValue(null);
 

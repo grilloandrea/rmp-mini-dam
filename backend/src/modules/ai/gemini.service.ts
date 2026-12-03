@@ -2,7 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   ApiError,
+  FinishReason,
   GoogleGenAI,
+  ThinkingLevel,
   Type,
   type GenerateContentResponse,
   type Schema,
@@ -40,9 +42,53 @@ const RESPONSE_SCHEMA: Schema = {
   propertyOrdering: ['colore', 'tipoCapo', 'sfondo', 'descrizione'],
 };
 
+const THINKING_LEVELS: Record<string, ThinkingLevel> = {
+  minimal: ThinkingLevel.MINIMAL,
+  low: ThinkingLevel.LOW,
+  medium: ThinkingLevel.MEDIUM,
+  high: ThinkingLevel.HIGH,
+};
+
+/** Finish reason che indicano un blocco del contenuto, non un errore di rete. */
+const BLOCKED_FINISH_REASONS = new Set([
+  FinishReason.SAFETY,
+  FinishReason.RECITATION,
+  FinishReason.BLOCKLIST,
+  FinishReason.PROHIBITED_CONTENT,
+  FinishReason.SPII,
+  FinishReason.IMAGE_SAFETY,
+]);
+
 export interface AiImageInput {
   buffer: Buffer;
   mimeType: string;
+}
+
+/**
+ * Converte la risposta grezza in un'analisi validata, distinguendo un JSON
+ * troncato (`MAX_TOKENS`) da un blocco di sicurezza e da una risposta vuota.
+ */
+export function parseGeminiResponse(
+  response: GenerateContentResponse,
+  maxOutputTokens: number,
+): AiAnalysis {
+  const finishReason = response.candidates?.[0]?.finishReason;
+
+  if (finishReason === FinishReason.MAX_TOKENS) {
+    throw new AiAnalysisError(
+      'RESPONSE_TRUNCATED',
+      `Risposta AI troncata: limite di ${maxOutputTokens} token raggiunto`,
+    );
+  }
+
+  if (finishReason && BLOCKED_FINISH_REASONS.has(finishReason)) {
+    throw new AiAnalysisError(
+      'BLOCKED',
+      `Risposta AI bloccata dal modello (${finishReason})`,
+    );
+  }
+
+  return parseAiAnalysis(response.text);
 }
 
 /**
@@ -56,13 +102,30 @@ export class GeminiService {
   private readonly client: GoogleGenAI | null;
   private readonly model: string;
   private readonly timeoutMs: number;
+  private readonly maxOutputTokens: number;
+  private readonly thinkingLevel: ThinkingLevel | null;
 
   constructor(configService: ConfigService) {
     const apiKey = configService.get<string>('GEMINI_API_KEY')?.trim();
     const timeout = configService.get<number>('GEMINI_TIMEOUT_MS', 45000);
+    const configuredThinking = configService.get<string>(
+      'GEMINI_THINKING_LEVEL',
+      'minimal',
+    );
 
     this.timeoutMs = timeout;
-    this.model = configService.get<string>('GEMINI_MODEL', 'gemini-3.5-flash');
+    this.model = configService.get<string>(
+      'GEMINI_MODEL',
+      'gemini-3.5-flash-lite',
+    );
+    this.maxOutputTokens = configService.get<number>(
+      'GEMINI_MAX_OUTPUT_TOKENS',
+      2048,
+    );
+    this.thinkingLevel =
+      configuredThinking === 'off'
+        ? null
+        : (THINKING_LEVELS[configuredThinking] ?? ThinkingLevel.MINIMAL);
 
     this.client = apiKey
       ? new GoogleGenAI({
@@ -133,7 +196,13 @@ export class GeminiService {
           responseMimeType: 'application/json',
           responseSchema: RESPONSE_SCHEMA,
           temperature: 0.35,
-          maxOutputTokens: 1024,
+          maxOutputTokens: this.maxOutputTokens,
+          // Gemini 3.5 non accetta più `thinkingBudget`: il livello `minimal`
+          // riduce i token di ragionamento che altrimenti consumerrebbero il
+          // budget di output, troncando il JSON.
+          ...(this.thinkingLevel
+            ? { thinkingConfig: { thinkingLevel: this.thinkingLevel } }
+            : {}),
           abortSignal: controller.signal,
         },
       });
@@ -143,7 +212,17 @@ export class GeminiService {
       clearTimeout(timer);
     }
 
-    return parseAiAnalysis(response.text);
+    const usage = response.usageMetadata;
+
+    this.logger.debug(
+      `Gemini ${this.model}: finish=${response.candidates?.[0]?.finishReason ?? 'n/d'} ` +
+        `prompt=${usage?.promptTokenCount ?? '?'} ` +
+        `output=${usage?.candidatesTokenCount ?? '?'} ` +
+        `thoughts=${usage?.thoughtsTokenCount ?? '0'} ` +
+        `maxOutput=${this.maxOutputTokens}`,
+    );
+
+    return parseGeminiResponse(response, this.maxOutputTokens);
   }
 
   private toAnalysisError(error: unknown): AiAnalysisError {
@@ -151,11 +230,30 @@ export class GeminiService {
       return error;
     }
 
+    const message = error instanceof Error ? error.message : '';
+
     if (error instanceof ApiError) {
+      // 429 può significare rate limit temporaneo oppure quota del piano
+      // esaurita: il messaggio Google permette di distinguerli.
       if (error.status === 429) {
+        const quotaExhausted = this.isQuotaExhausted(message);
+
         return new AiAnalysisError(
-          'RATE_LIMITED',
-          'Limite di richieste Gemini raggiunto',
+          quotaExhausted ? 'QUOTA_EXHAUSTED' : 'RATE_LIMITED',
+          quotaExhausted
+            ? 'Quota Gemini esaurita o limite del piano raggiunto'
+            : 'Limite di richieste Gemini raggiunto',
+          { cause: error },
+        );
+      }
+
+      if (
+        error.status === 503 ||
+        /unavailable|high demand|overloaded/i.test(message)
+      ) {
+        return new AiAnalysisError(
+          'OVERLOADED',
+          'Modello Gemini sovraccarico (HTTP 503)',
           { cause: error },
         );
       }
@@ -168,14 +266,25 @@ export class GeminiService {
         );
       }
 
+      if (
+        error.status === 400 &&
+        /thinking level|thinking budget|not supported|invalid argument/i.test(
+          message,
+        )
+      ) {
+        return new AiAnalysisError(
+          'CONFIG',
+          'Configurazione Gemini non valida per il modello selezionato',
+          { cause: error },
+        );
+      }
+
       return new AiAnalysisError(
         'SERVICE_ERROR',
         `Servizio Gemini non disponibile (HTTP ${error.status})`,
         { cause: error },
       );
     }
-
-    const message = error instanceof Error ? error.message : '';
 
     if (
       /timeout|timed out|ETIMEDOUT|ECONNRESET|socket hang up|abort/i.test(
@@ -196,5 +305,17 @@ export class GeminiService {
     return new AiAnalysisError('UNKNOWN', 'Analisi AI non riuscita', {
       cause: error,
     });
+  }
+
+  private isQuotaExhausted(message: string): boolean {
+    const normalized = message.toLowerCase();
+
+    if (/per minute|rate limit|too many requests|retry in/.test(normalized)) {
+      return false;
+    }
+
+    return /quota|resource_exhausted|billing|daily|per day|free tier|exceeded your current quota/.test(
+      normalized,
+    );
   }
 }

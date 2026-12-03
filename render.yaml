@@ -23,7 +23,11 @@ services:
       - key: CORS_ORIGIN
         value: ""
       - key: GEMINI_MODEL
-        value: gemini-3.5-flash
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_THINKING_LEVEL
+        value: minimal
+      - key: GEMINI_MAX_OUTPUT_TOKENS
+        value: "2048"
       - key: GEMINI_REQUEST_DELAY_MS
         value: "1500"
       - key: GEMINI_TIMEOUT_MS

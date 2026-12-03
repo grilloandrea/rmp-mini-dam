@@ -175,9 +175,15 @@ https://<servizio>.onrender.com/api/*   → controller NestJS
 
 ## Integrazione AI
 
-- Modello predefinito: **`gemini-3.5-flash`**, tramite l'SDK ufficiale **`@google/genai`**.
+- Modello predefinito: **`gemini-3.5-flash-lite`**, tramite l'SDK ufficiale **`@google/genai`**.
+  È stato scelto dopo uno smoke test reale: `gemini-3.5-flash` rispondeva spesso `503 UNAVAILABLE`
+  per alta domanda, mentre la variante Lite completava la stessa immagine in circa 1,3 secondi.
 - La chiave arriva solo da `GEMINI_API_KEY`; se manca, l'analisi resta disattivata e l'upload
   continua a funzionare.
+- Il thinking è impostato a `minimal` (`GEMINI_THINKING_LEVEL`) e il budget di output a 2048 token
+  (`GEMINI_MAX_OUTPUT_TOKENS`): così i token di ragionamento non consumano lo spazio necessario al
+  JSON strutturato. Su Gemini 3.5 si usa `thinkingConfig.thinkingLevel`; il vecchio
+  `thinkingBudget` non è più supportato.
 - Per ogni foto il backend invia l'immagine a Gemini chiedendo un JSON strutturato con:
   - `color`: colore principale del capo;
   - `garment`: tipologia di capo;
@@ -189,8 +195,10 @@ https://<servizio>.onrender.com/api/*   → controller NestJS
   limiti del piano gratuito.
 - Ogni richiesta ha un timeout esplicito (`GEMINI_TIMEOUT_MS`, default 45 s) e un `AbortController`,
   così una chiamata bloccata non lascia la foto in `PROCESSING` per sempre.
-- In caso di errore o rate limit la foto passa a `aiStatus=FAILED` con `aiError` valorizzato:
-  l'upload resta valido e l'utente può rigenerare l'analisi dalla scheda.
+- In caso di errore la foto passa a `aiStatus=FAILED` con `aiError` valorizzato: l'upload resta
+  valido e l'utente può rigenerare l'analisi dalla scheda. Gli errori sono classificati in modo
+  distinto: quota esaurita, rate limit, modello sovraccarico, timeout, risposta troncata per
+  `MAX_TOKENS` e risposta JSON non valida.
 - All'avvio il backend recupera le foto rimaste in `PROCESSING` da un riavvio precedente e le
   rimette in coda.
 
@@ -345,7 +353,9 @@ Tutte le variabili del backend vivono in `backend/.env` (locale) o nel dashboard
 | Variabile | Default | Descrizione |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | — | Chiave Google AI Studio; se assente l'AI è disattivata. |
-| `GEMINI_MODEL` | `gemini-3.5-flash` | Modello usato per l'analisi. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Modello usato per l'analisi. |
+| `GEMINI_THINKING_LEVEL` | `minimal` | `minimal`, `low`, `medium`, `high` oppure `off`. |
+| `GEMINI_MAX_OUTPUT_TOKENS` | `2048` | Budget output per JSON e thinking. |
 | `GEMINI_REQUEST_DELAY_MS` | `1500` | Pausa tra due richieste consecutive. |
 | `GEMINI_TIMEOUT_MS` | `45000` | Timeout di una singola richiesta. |
 
@@ -478,7 +488,9 @@ npm ci --include=dev (backend + frontend)
 - **JWT in `localStorage`**: semplice, ma esposto a XSS; in produzione reale sarebbe preferibile
   un cookie `HttpOnly` con protezione CSRF.
 - **Nessun audit log** delle modifiche di stato o delle importazioni.
-- **Gemini free tier**: la coda sequenziale e la pausa di 1,5 s limitano il throughput.
+- **Gemini free tier**: la coda sequenziale e la pausa di 1,5 s limitano il throughput; i modelli
+  Flash possono inoltre rispondere `503 UNAVAILABLE` nei picchi di domanda, con retry automatici
+  e fallback in `aiError`.
 - **Storage locale non adatto alla produzione**: il filesystem di Render è effimero, per questo
   la produzione impone Supabase.
 - **Nessuna pipeline CI/CD** con test automatici prima del deploy.

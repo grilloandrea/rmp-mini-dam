@@ -17,9 +17,14 @@ export interface AiAnalysis {
 export type AiErrorCode =
   | 'NOT_CONFIGURED'
   | 'RATE_LIMITED'
+  | 'QUOTA_EXHAUSTED'
+  | 'OVERLOADED'
   | 'TIMEOUT'
   | 'AUTH'
+  | 'CONFIG'
   | 'SERVICE_ERROR'
+  | 'RESPONSE_TRUNCATED'
+  | 'BLOCKED'
   | 'INVALID_RESPONSE'
   | 'IMAGE_UNAVAILABLE'
   | 'UNKNOWN';

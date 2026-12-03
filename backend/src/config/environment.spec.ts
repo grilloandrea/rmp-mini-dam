@@ -15,7 +15,9 @@ describe('validateEnvironment', () => {
     expect(result.PORT).toBe(3000);
     expect(result.STORAGE_DRIVER).toBe('local');
     expect(result.JWT_EXPIRES_IN_SECONDS).toBe(28_800);
-    expect(result.GEMINI_MODEL).toBe('gemini-3.5-flash');
+    expect(result.GEMINI_MODEL).toBe('gemini-3.5-flash-lite');
+    expect(result.GEMINI_THINKING_LEVEL).toBe('minimal');
+    expect(result.GEMINI_MAX_OUTPUT_TOKENS).toBe(2048);
     expect(result.GEMINI_REQUEST_DELAY_MS).toBe(1500);
   });
 

@@ -160,9 +160,18 @@ export class AiAnalysisService {
         'Analisi AI non configurata: impostare GEMINI_API_KEY nel backend.',
       RATE_LIMITED:
         'Limite di richieste Gemini raggiunto: riprova tra qualche minuto.',
+      QUOTA_EXHAUSTED:
+        'Quota Gemini esaurita o limite del piano raggiunto: riprova più tardi o verifica il piano Google AI.',
+      OVERLOADED: 'Modello Gemini sovraccarico: riprova tra qualche minuto.',
       TIMEOUT: 'La richiesta a Gemini è andata in timeout: riprova.',
       AUTH: 'Chiave API Gemini non valida o non autorizzata.',
+      CONFIG:
+        'Configurazione AI non valida per il modello selezionato: verifica GEMINI_MODEL e GEMINI_THINKING_LEVEL.',
       SERVICE_ERROR: 'Servizio Gemini non disponibile: riprova più tardi.',
+      RESPONSE_TRUNCATED:
+        'Risposta AI troncata per limite di token: rigenera l’analisi.',
+      BLOCKED:
+        'Il modello AI ha bloccato la risposta per i contenuti dell’immagine: verifica la foto.',
       INVALID_RESPONSE: 'Risposta AI non valida: rigenera l’analisi.',
       IMAGE_UNAVAILABLE:
         'Immagine non disponibile per l’analisi AI: rigenera l’analisi.',

@@ -74,7 +74,8 @@ la validazione Zod rifiuta l'avvio con storage locale o Supabase incompleto.
 - Chiavi storage UUID generate dal backend; mai path derivati dal filename utente.
 - Config solo da env validato; nessun segreto in codice, log, test o commit.
 - Import ESM relativi con `.js`; niente `__dirname`.
-- AI: coda sequenziale con pausa 1,5 s; errori/timeout → `aiStatus=FAILED`, mai upload fallito.
+- AI: coda sequenziale 1,5 s; `gemini-3.5-flash-lite`, thinking `minimal`, 2048 token output;
+  errori 429/503/MAX_TOKENS classificati, `aiStatus=FAILED`, mai upload fallito.
 - Frontend: immagini e CSV via HttpClient JWT; demo nascosta in produzione via `/auth/config`.
 - SPA: ServeStatic con `exclude ['/api/{*path}']`; refresh delle rotte Angular senza 404.
 - UI: palette `#3D4435` / `#F4F3EF`, stile editoriale, responsive e accessibile.
@@ -89,9 +90,9 @@ la validazione Zod rifiuta l'avvio con storage locale o Supabase incompleto.
 - **Step 4 completato**: login demo, upload progress, filtri combinabili, galleria con
   polling AI, dettaglio/modale, metadati, Line List e CSV.
 - **Step 5 completato**: edge-case e limiti batch, ServeStatic con fallback SPA, validazione
-  produzione, Supabase verificato, `render.yaml`, README e remote GitHub configurato.
-- Deploy: push su `origin/main` solo dopo conferma utente; su Render inserire i segreti.
+  produzione, Supabase verificato, `render.yaml`, README e push su GitHub.
+- **Fix AI produzione**: modello Lite, thinking minimal, 2048 token, errori 429/503/troncamento distinti.
+- Su Render aggiornare `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL`, `GEMINI_MAX_OUTPUT_TOKENS`.
 
 ## Promemoria utente
-- Confermare il `git push` verso `https://github.com/grilloandrea/rmp-mini-dam`.
-- Su Render popolare le env `sync: false` (DB, JWT, demo, Gemini, Supabase).
+- Dopo il deploy aggiornare le env AI su Render e verificare una rigenerazione reale.

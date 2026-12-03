@@ -22,7 +22,20 @@ const environmentSchema = z
     DEMO_PASSWORD: z.string().min(8),
 
     GEMINI_API_KEY: z.string().optional(),
-    GEMINI_MODEL: z.string().default('gemini-3.5-flash'),
+    GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
+    // Livello di ragionamento: `minimal` riduce latenza e token di pensiero
+    // per l'estrazione JSON; `off` disattiva completamente thinkingConfig.
+    GEMINI_THINKING_LEVEL: z
+      .enum(['minimal', 'low', 'medium', 'high', 'off'])
+      .default('minimal'),
+    // 1024 token erano insufficienti quando il modello consumava budget per
+    // il thinking: 2048 lascia margine a JSON e descrizione.
+    GEMINI_MAX_OUTPUT_TOKENS: z.coerce
+      .number()
+      .int()
+      .min(256)
+      .max(8192)
+      .default(2048),
     // Pausa tra due chiamate AI consecutive: il piano gratuito ha un limite RPM.
     GEMINI_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1500),
     GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
